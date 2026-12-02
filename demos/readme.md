@@ -5,6 +5,9 @@ Interactive demos for CSC 212. Each demo is a single HTML file: download it, the
 | File | What it shows |
 |---|---|
 | `recursive-helpers.html` | Step-by-step trace of recursive helpers that return a pointer: list `remove_r`, BST `insert_helper`, and BST `remove_helper` |
+| `balanced-trees.html` | Step-by-step insert into a left-leaning red-black tree, shown next to its 2-3 tree: each rotation and color flip, and what it means in the 2-3 tree |
+| `hash-chaining.html` | Step-by-step insert, search, and remove in a hash table with separate chaining (lecture 17): the hash value, the bucket, and each compare. Compare hash functions, resize as in lecture 18, and try hash flooding |
+| `hash-open-addressing.html` | Step-by-step insert, search, and remove with linear probing, quadratic probing, or double hashing (lecture 18): each probe, clusters, and tombstones. Resize, compare probe counts with the formulas, and try hash flooding |
 
 ## Option 1: download one file from GitHub
 

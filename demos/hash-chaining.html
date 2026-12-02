@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hash Tables: Separate Chaining</title>
+<style>
+:root {
+  --bg: #f7f6f2;
+  --panel: #ffffff;
+  --ink: #1d1d1f;
+  --muted: #6b6b70;
+  --line: #dcd9d1;
+  --code-bg: #f3f1eb;
+  --hl: #ffeeb0;
+  --edge: #55585f;
+  --cur: #2563eb;
+  --path: #e8740c;
+  --red: #d62728;
+  --new: #1a8f4a;
+  --cell: #ecebe6;
+  --node: #ffffff;
+  --cmp: #fde9d6;
+  --found: #d9f2e1;
+  --gone: #f8d7d7;
+  --bar: #1f77b4;
+  --bar2: #b8bcc4;
+  --btn: #ecebe6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17181b;
+    --panel: #212327;
+    --ink: #ececec;
+    --muted: #a0a3aa;
+    --line: #3a3d44;
+    --code-bg: #1b1d21;
+    --hl: #4a3f12;
+    --edge: #b9bcc4;
+    --cur: #6ea0ff;
+    --path: #ff9640;
+    --red: #ff5c66;
+    --new: #43c776;
+    --cell: #30333a;
+    --node: #262a30;
+    --cmp: #3d2a17;
+    --found: #183824;
+    --gone: #4a1f22;
+    --bar: #6ea0ff;
+    --bar2: #5a5e66;
+    --btn: #30333a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17181b;
+  --panel: #212327;
+  --ink: #ececec;
+  --muted: #a0a3aa;
+  --line: #3a3d44;
+  --code-bg: #1b1d21;
+  --hl: #4a3f12;
+  --edge: #b9bcc4;
+  --cur: #6ea0ff;
+  --path: #ff9640;
+  --red: #ff5c66;
+  --new: #43c776;
+  --cell: #30333a;
+  --node: #262a30;
+  --cmp: #3d2a17;
+  --found: #183824;
+  --gone: #4a1f22;
+  --bar: #6ea0ff;
+  --bar2: #5a5e66;
+  --btn: #30333a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+code, pre, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+header { padding: 14px 16px 4px; max-width: 1500px; margin: 0 auto; }
+h1 { font-size: 1.35rem; margin: 0 0 4px; }
+.idea { margin: 0; color: var(--muted); }
+.idea b { color: var(--ink); }
+.help { margin-top: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 0.92rem; }
+.help summary { cursor: pointer; font-weight: 600; }
+.help ol { margin: 8px 0 4px; padding-left: 1.4em; }
+.help li { margin: 3px 0; }
+.help ul { margin: 3px 0; padding-left: 1.2em; }
+.help p { margin: 6px 0 4px; color: var(--muted); }
+.controls { max-width: 1500px; margin: 0 auto; padding: 8px 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 8px; }
+label { display: inline-flex; gap: 6px; align-items: center; font-size: 0.95rem; }
+input[type=text], input[type=number], select {
+  font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--ink);
+}
+#key { width: 9em; }
+#seq { width: 22em; max-width: 100%; }
+#bulkn { width: 5.5em; }
+button {
+  font: inherit; font-size: 0.92rem; padding: 5px 11px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--btn); color: var(--ink); cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--cur); color: #fff; border-color: var(--cur); }
+.presets button { font-size: 0.85rem; }
+.presets .lbl { color: var(--muted); font-size: 0.85rem; }
+.sep { width: 1px; align-self: stretch; background: var(--line); }
+main {
+  max-width: 1500px; margin: 0 auto; padding: 0 16px 24px;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px;
+}
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.panel h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.panel h2 .sub { text-transform: none; letter-spacing: 0; font-weight: 400; }
+#code { margin: 0; background: var(--code-bg); border-radius: 6px; padding: 6px 0; overflow: auto; font-size: 0.82rem; max-height: 58vh; }
+.ln { padding: 0 10px 0 0; white-space: pre; border-left: 4px solid transparent; }
+.ln .no { display: inline-block; width: 2.4em; text-align: right; padding-right: 0.8em; color: var(--muted); user-select: none; }
+.ln.hl { background: var(--hl); border-left-color: var(--path); }
+.ln .c { color: var(--muted); }
+.player { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.player .speed { margin-left: auto; color: var(--muted); font-size: 0.85rem; }
+.caption { font-size: 1.02rem; min-height: 7.5em; }
+.caption p { margin: 4px 0; }
+.stepno { color: var(--muted); font-size: 0.85rem; margin-bottom: 4px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.chip { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; color: #fff; background: var(--muted); }
+.chip.hash { background: var(--cur); }
+.chip.cmp { background: var(--path); }
+.chip.done { background: var(--new); }
+.chip.miss { background: var(--red); }
+.hint { color: var(--muted); font-size: 0.8rem; }
+.err { color: var(--red); font-weight: 600; min-height: 1.2em; font-size: 0.9rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9em, 1fr)); gap: 6px 12px; font-size: 0.9rem; }
+.stats div { display: flex; flex-direction: column; }
+.stats .v { font-size: 1.2rem; font-weight: 700; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.stats .k { color: var(--muted); font-size: 0.78rem; }
+.stats .bad .v { color: var(--red); }
+.stats .wide { grid-column: 1 / -1; }
+.stats .wide .v { font-size: 1rem; }
+svg.view { width: 100%; height: auto; display: block; }
+#tsvg { max-height: 62vh; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.box { display: inline-block; width: 18px; height: 12px; border-radius: 3px; border: 2px solid var(--edge); }
+
+svg text { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.bk { fill: var(--cell); stroke: var(--edge); stroke-width: 1.2; }
+.bk.cur { stroke: var(--cur); stroke-width: 3.5; }
+.idx { font-size: 13px; fill: var(--muted); }
+.nd { fill: var(--node); stroke: var(--edge); stroke-width: 1.4; }
+.nd.cmp { fill: var(--cmp); stroke: var(--path); stroke-width: 3; }
+.nd.found { fill: var(--found); stroke: var(--new); stroke-width: 3; }
+.nd.new { fill: var(--found); stroke: var(--new); stroke-width: 3; stroke-dasharray: 5 3; }
+.nd.gone { fill: var(--gone); stroke: var(--red); stroke-width: 3; stroke-dasharray: 5 3; }
+.nk { font-size: 14px; fill: var(--ink); }
+.ar { stroke: var(--edge); stroke-width: 1.4; fill: none; }
+.more { font-size: 13px; fill: var(--muted); }
+.dot { fill: var(--bar); }
+.dot.cur { fill: var(--path); }
+.col-cur { fill: none; stroke: var(--cur); stroke-width: 2.5; }
+.bar { fill: var(--bar); }
+.bar2 { fill: var(--bar2); }
+.axis { stroke: var(--edge); stroke-width: 1; }
+.lbl { font-size: 12px; fill: var(--muted); }
+.lblv { font-size: 11px; fill: var(--ink); }
+
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .player .speed { margin-left: 0; }
+  #tsvg { max-height: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hash tables: separate chaining</h1>
+  <p class="idea">A hash table <b>computes</b> where a key goes: <code>index = hash(key) % m</code>.
+  With <b>separate chaining</b>, bucket <code>i</code> holds a linked list of every key whose index is <code>i</code>.
+  An operation hashes once, then scans <b>one chain</b>; chains hold about <b>&alpha; = n / m</b> keys each.</p>
+  <details class="help">
+    <summary>How to use this demo</summary>
+    <ol>
+      <li>Type a key, then click <b>Insert</b>, <b>Search</b>, or <b>Remove</b>. The demo shows the operation one step at a time.</li>
+      <li>Step with <b>Next</b> and <b>Prev</b>, or with the Left and Right arrow keys. <b>Play</b> runs the steps on its own; the slider sets the speed. <b>Last</b> jumps to the end of the operation.</li>
+      <li>Watch three things together:
+        <ul>
+          <li><b>Code</b>: the highlighted line is the one running now (the lecture 17 <code>HashSet</code>)</li>
+          <li><b>Table</b>: the blue bucket is <code>hash(key) % m</code>; the orange node is being compared with the key</li>
+          <li><b>What happened</b>: the hash value, the index, and each compare</li>
+        </ul>
+      </li>
+      <li>Choose the <b>keys and hash</b>: words with <code>31x + y</code> (lecture 17), words with the <b>sum of the characters</b> (the bad hash), or integers with <code>h(k) = k</code>. Changing it, or <b>m</b>, starts a new table.</li>
+      <li>Turn on <b>Resize when &alpha; &gt; 1</b> to use the lecture 18 version: when a key would push &alpha; past 1, the table doubles and every key is rehashed. You can step through each key's move.</li>
+      <li><b>Insert all</b> inserts every key in the sequence box, and <b>Insert random</b> inserts that many random keys, both without steps. Then look at the <b>Chain lengths</b> chart and the <b>Stats</b>: are the chains as short as the formulas predict?</li>
+      <li>The <b>Try</b> buttons load examples, including two <b>hash flooding</b> attacks: keys an attacker chose so that they all land in one chain.</li>
+    </ol>
+    <p><b>Tip:</b> before you click <b>Next</b> after a hash, predict which bucket the key goes to and how many compares the operation needs. Then check.</p>
+  </details>
+</header>
+
+<section class="controls">
+  <div class="row">
+    <label>Key <input type="text" id="key" placeholder="e.g. data"></label>
+    <button id="insert" class="primary">Insert</button>
+    <button id="search">Search</button>
+    <button id="remove">Remove</button>
+    <span class="sep"></span>
+    <label>Sequence <input type="text" id="seq" placeholder="csc 212 data structures"></label>
+    <button id="insertAll">Insert all</button>
+    <span class="sep"></span>
+    <button id="undo">Undo</button>
+    <button id="clear">Clear</button>
+  </div>
+  <div class="row">
+    <label>Keys and hash
+      <select id="ktype">
+        <option value="words">words, 31x + y</option>
+        <option value="sum">words, sum of the characters</option>
+        <option value="ints">integers, h(k) = k</option>
+      </select></label>
+    <label>m <select id="msel"></select></label>
+    <label><input type="checkbox" id="resize"> Resize when &alpha; &gt; 1 (lecture 18)</label>
+    <span class="sep"></span>
+    <label>Insert <input type="number" id="bulkn" min="1" max="5000" value="50"> random keys</label>
+    <button id="bulk">Insert random</button>
+  </div>
+  <div class="row presets" id="presets"><span class="lbl">Try:</span></div>
+  <div class="err" id="err"></div>
+</section>
+
+<main>
+  <div class="col">
+    <div class="panel">
+      <div class="player">
+        <button id="first" title="Start of this operation (Home)">|&lt; First</button>
+        <button id="prev" title="Previous step (Left arrow)">&lt; Prev</button>
+        <button id="play" title="Play / pause (Space)">Play</button>
+        <button id="next" title="Next step (Right arrow)">Next &gt;</button>
+        <button id="last" title="End of this operation (End)">Last &gt;|</button>
+        <label class="speed">Speed <input type="range" id="speed" min="200" max="2500" step="100" value="1100"></label>
+      </div>
+    </div>
+    <div class="panel caption">
+      <div class="stepno"><span id="stepno"></span><span id="chip"></span></div>
+      <div id="msg"></div>
+      <div class="hint">Keys: Left / Right to step, Space to play, Home / End.</div>
+    </div>
+    <div class="panel">
+      <h2>Code <span class="sub" id="codesub"></span></h2>
+      <pre id="code"></pre>
+    </div>
+    <div class="panel">
+      <h2>Stats</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel">
+      <h2>Table <span class="sub" id="tsub"></span></h2>
+      <svg id="tsvg" class="view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hash table"></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="panel">
+      <h2>Chain lengths <span class="sub">fraction of buckets with each chain length, against the Poisson prediction for a uniform hash</span></h2>
+      <svg id="hsvg" class="view" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chain length histogram"></svg>
+      <div class="legend">
+        <span><i class="box" style="background: var(--bar); border-color: var(--bar)"></i>this table</span>
+        <span><i class="box" style="background: var(--bar2); border-color: var(--bar2)"></i>Poisson, same &alpha;</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+// ================================================================== model
+// begin-model (tested outside the page)
+const MASK = (1n << 64n) - 1n;
+
+function hashOf(key, ktype) { // a BigInt: the size_t value of the lecture's hash
+  if (ktype === "ints") return BigInt(key);
+  let h = 0n;
+  for (const b of new TextEncoder().encode(key)) {
+    if (ktype === "sum") h += BigInt(b);
+    else h = (h * 31n + BigInt(b)) & MASK; // h = h * 31 + c, wrapping like size_t
+  }
+  return h;
+}
+const indexOf = (key, ktype, m) => Number(hashOf(key, ktype) % BigInt(m));
+
+// the table: { m, chains: [[front, ..., back], ...], n }
+function newTable(m) { return { m, n: 0, chains: Array.from({ length: m }, () => []) }; }
+function copyTable(t) { return { m: t.m, n: t.n, chains: t.chains.map(c => c.slice()) }; }
+
+function insertPlain(t, key, ktype, resize) { // returns the new table (or the same one)
+  const b = indexOf(key, ktype, t.m);
+  if (t.chains[b].includes(key)) return t;
+  if (resize && t.n + 1 > t.m) t = rehashPlain(t, 2 * t.m, ktype);
+  t.chains[indexOf(key, ktype, t.m)].unshift(key);
+  t.n++;
+  return t;
+}
+function rehashPlain(t, cap, ktype) {
+  const nt = newTable(cap);
+  nt.n = t.n;
+  for (const chain of t.chains)
+    for (const k of chain)
+      nt.chains[indexOf(k, ktype, cap)].unshift(k);
+  return nt;
+}
+function removePlain(t, key, ktype) {
+  const c = t.chains[indexOf(key, ktype, t.m)];
+  const j = c.indexOf(key);
+  if (j >= 0) { c.splice(j, 1); t.n--; }
+  return t;
+}
+
+// a step: { t: table copy, line: code tag, bucket, node, nodeCls, msg, chip, newM }
+function traceSearch(t, key, ktype, steps, forInsert) {
+  const H = hashOf(key, ktype);
+  const b = Number(H % BigInt(t.m));
+  const chain = t.chains[b];
+  steps.push({ t: copyTable(t), line: "s_chain", bucket: b, chip: ["hash", "HASH"],
+    msg: "<p><code>hash(" + esc(key) + ") = " + fmtBig(H) + "</code>, and <code>" + fmtBig(H) + " % " + t.m + " = " + b + "</code>.</p>" +
+         "<p>Only chain " + b + " can hold the key" + (chain.length ? " (" + plural(chain.length, "key") + ")." : ", and it is empty.") + "</p>" });
+  let compares = 0;
+  for (let j = 0; j < chain.length; j++) {
+    compares++;
+    const hit = chain[j] === key;
+    steps.push({ t: copyTable(t), line: hit ? "s_true" : "s_cmp", bucket: b, node: j, nodeCls: hit ? "found" : "cmp",
+      chip: hit ? ["done", "FOUND"] : ["cmp", "COMPARE"],
+      msg: "<p>Compare " + (j + 1) + ": <code>" + esc(chain[j]) + (hit ? " == " : " != ") + esc(key) + "</code>.</p>" +
+           (hit ? "<p>Found after " + plural(compares, "compare") + ": <code>search</code> returns <code>true</code>." +
+                  (forInsert ? " A set holds each key once, so <code>insert</code> returns <code>false</code>." : "") + "</p>"
+                : "<p>" + (ktype === "ints" || hashOf(chain[j], ktype) !== H
+                    ? "A different hash value, same index: a collision."
+                    : "The <b>same full hash value</b> as the key: no table size can separate these two.") + "</p>") });
+    if (hit) return { found: true, compares, bucket: b };
+  }
+  steps.push({ t: copyTable(t), line: "s_false", bucket: b, chip: ["miss", "ABSENT"],
+    msg: "<p>End of chain " + b + " after " + plural(compares, "compare") + ": <code>search</code> returns <code>false</code>.</p>" +
+         (forInsert ? "<p>The key is new, so <code>insert</code> goes on.</p>" : "<p>No other chain was touched.</p>") });
+  return { found: false, compares, bucket: b };
+}
+
+function traceInsert(t0, key, ktype, resize) {
+  let t = copyTable(t0);
+  const steps = [{ t: copyTable(t), line: "i_search", chip: ["", "INSERT"],
+    msg: "<p><code>insert(" + esc(key) + ")</code> starts with a search: a set must not store the key twice.</p>" }];
+  const r = traceSearch(t, key, ktype, steps, true);
+  if (r.found) {
+    steps.push({ t: copyTable(t), line: "i_dup", bucket: r.bucket, chip: ["miss", "DUPLICATE"],
+      msg: "<p>Already there: nothing changes, <code>insert</code> returns <code>false</code>.</p>" });
+    return { steps, t, compares: r.compares, result: "duplicate" };
+  }
+  let rehashed = false;
+  if (resize) {
+    const grow = t.n + 1 > t.m;
+    steps.push({ t: copyTable(t), line: "i_check", chip: ["", "CHECK"],
+      msg: "<p><code>m_size + 1 = " + (t.n + 1) + "</code> and <code>m = " + t.m + "</code>: " +
+           (grow ? "the new key would push &alpha; to " + fmtA((t.n + 1) / t.m) + ", past 1. Resize first." : "&alpha; stays at most 1, no resize.") + "</p>" });
+    if (grow) {
+      rehashed = true;
+      const old = t;
+      const cap = 2 * old.m;
+      let nt = newTable(cap);
+      steps.push({ t: copyTable(nt), line: "h_new", chip: ["hash", "REHASH"], newM: cap,
+        msg: "<p><code>rehash(" + cap + ")</code>: a new table with " + cap + " empty chains. Every key must move: its index is <code>hash % m</code>, and <code>m</code> just changed.</p>" });
+      let moved = 0;
+      for (let ob = 0; ob < old.chains.length; ob++) {
+        for (const k of old.chains[ob]) {
+          const nb = indexOf(k, ktype, cap);
+          nt.chains[nb].unshift(k);
+          nt.n++;
+          moved++;
+          steps.push({ t: copyTable(nt), line: "h_move", bucket: nb, node: 0, nodeCls: "new", chip: ["hash", "MOVE"],
+            msg: "<p>Key " + moved + " of " + old.n + ": <code>" + esc(k) + "</code> was in bucket " + ob + " of " + old.m +
+                 "; now <code>" + fmtBig(hashOf(k, ktype)) + " % " + cap + " = " + nb + "</code>.</p>" });
+        }
+      }
+      t = nt;
+    }
+  }
+  const b = indexOf(key, ktype, t.m);
+  if (rehashed) {
+    steps.push({ t: copyTable(t), line: "i_push", bucket: b, chip: ["hash", "HASH"],
+      msg: "<p>Back in <code>insert</code>: with the new size, <code>" + fmtBig(hashOf(key, ktype)) + " % " + t.m + " = " + b + "</code>.</p>" });
+  }
+  t.chains[b].unshift(key);
+  t.n++;
+  steps.push({ t: copyTable(t), line: "i_push", bucket: b, node: 0, nodeCls: "new", chip: ["done", "INSERTED"],
+    msg: "<p><code>push_front</code>: the new node goes at the <b>front</b> of chain " + b + ", in O(1). Now n = " + t.n + ", &alpha; = " + fmtA(t.n / t.m) + ".</p>" });
+  return { steps, t, compares: r.compares, result: rehashed ? "inserted, after a rehash" : "inserted" };
+}
+
+function traceSearchOp(t0, key, ktype) {
+  const t = copyTable(t0);
+  const steps = [];
+  const r = traceSearch(t, key, ktype, steps, false);
+  return { steps, t, compares: r.compares, result: r.found ? "found" : "absent" };
+}
+
+function traceRemove(t0, key, ktype) {
+  const t = copyTable(t0);
+  const H = hashOf(key, ktype);
+  const b = Number(H % BigInt(t.m));
+  const chain = t.chains[b];
+  const steps = [{ t: copyTable(t), line: "r_chain", bucket: b, chip: ["hash", "HASH"],
+    msg: "<p><code>hash(" + esc(key) + ") = " + fmtBig(H) + "</code>, and <code>" + fmtBig(H) + " % " + t.m + " = " + b + "</code>: scan chain " + b + ".</p>" }];
+  let compares = 0;
+  for (let j = 0; j < chain.length; j++) {
+    compares++;
+    const hit = chain[j] === key;
+    steps.push({ t: copyTable(t), line: "r_cmp", bucket: b, node: j, nodeCls: hit ? "gone" : "cmp",
+      chip: hit ? ["done", "FOUND"] : ["cmp", "COMPARE"],
+      msg: "<p>Compare " + (j + 1) + ": <code>" + esc(chain[j]) + (hit ? " == " : " != ") + esc(key) + "</code>." +
+           (hit ? " Found: <code>it</code> points to this node.</p>" : "</p>") });
+    if (hit) {
+      chain.splice(j, 1);
+      t.n--;
+      steps.push({ t: copyTable(t), line: "r_erase", bucket: b, chip: ["done", "REMOVED"],
+        msg: "<p><code>chain.erase(it)</code> unlinks the node in O(1); the rest of the chain closes the gap. Now n = " + t.n + ".</p>" });
+      return { steps, t, compares, result: "removed" };
+    }
+  }
+  steps.push({ t: copyTable(t), line: "r_false", bucket: b, chip: ["miss", "ABSENT"],
+    msg: "<p>End of chain " + b + ": the key is not in the table. <code>remove</code> returns <code>false</code>.</p>" });
+  return { steps, t, compares, result: "absent" };
+}
+
+// average compares for a successful search: a key at position j of its chain costs j
+function avgHit(t) {
+  if (t.n === 0) return 0;
+  let s = 0;
+  for (const c of t.chains) s += c.length * (c.length + 1) / 2;
+  return s / t.n;
+}
+function poisson(a, k) {
+  let p = Math.exp(-a);
+  for (let i = 1; i <= k; i++) p *= a / i;
+  return p;
+}
+
+// keys an attacker would pick
+function aaBB(bits) { // 2^bits strings of "Aa" / "BB" blocks: all have the same 31x + y value
+  const out = [];
+  for (let x = 0; x < (1 << bits); x++) {
+    let s = "";
+    for (let i = bits - 1; i >= 0; i--) s += (x >> i) & 1 ? "BB" : "Aa";
+    out.push(s);
+  }
+  return out;
+}
+
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function fmtBig(h) { return h.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function fmtA(a) { return a.toFixed(2); }
+function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+// end-model
+
+// ================================================================== code panel
+function codeLines(ktype, resize) {
+  const T = ktype === "ints" ? "int" : "std::string";
+  const P = ktype === "ints" ? "int" : "const std::string&";
+  const hashExpr = ktype === "ints" ? "static_cast<size_t>(key)" : ktype === "sum" ? "sum_hash(key)" : "string_hash(key)";
+  const L = [
+    ["", "size_t HashSet::index(" + P + " key) const {"],
+    ["", "    return " + hashExpr + " % m_table.size();"],
+    ["", "}"],
+    ["", ""],
+    ["", "bool HashSet::search(" + P + " key) const {"],
+    ["s_chain", "    const std::list<" + T + ">& chain = m_table[index(key)];"],
+    ["", "    for (" + (ktype === "ints" ? "int" : "const std::string&") + " k : chain)"],
+    ["s_cmp", "        if (k == key)"],
+    ["s_true", "            return true;"],
+    ["s_false", "    return false;"],
+    ["", "}"],
+    ["", ""],
+    ["", "bool HashSet::insert(" + P + " key) {"],
+    ["i_search", "    if (search(key))"],
+    ["i_dup", "        return false; // a set holds each key once"],
+  ];
+  if (resize) {
+    L.push(["i_check", "    if (m_size + 1 > m_table.size())"]);
+    L.push(["i_rehash", "        rehash(2 * m_table.size()); // keep alpha <= 1"]);
+  }
+  L.push(
+    ["i_push", "    m_table[index(key)].push_front(key);"],
+    ["", "    ++m_size;"],
+    ["", "    return true;"],
+    ["", "}"],
+    ["", ""],
+    ["", "bool HashSet::remove(" + P + " key) {"],
+    ["r_chain", "    std::list<" + T + ">& chain = m_table[index(key)];"],
+    ["", "    for (auto it = chain.begin(); it != chain.end(); ++it) {"],
+    ["r_cmp", "        if (*it == key) {"],
+    ["r_erase", "            chain.erase(it); // unlink one node: O(1)"],
+    ["", "            --m_size;"],
+    ["", "            return true;"],
+    ["", "        }"],
+    ["", "    }"],
+    ["r_false", "    return false;"],
+    ["", "}"]);
+  if (resize) {
+    L.push(
+      ["", ""],
+      ["", "void HashSet::rehash(size_t capacity) {"],
+      ["h_new", "    std::vector<std::list<" + T + ">> old(capacity);"],
+      ["h_new", "    old.swap(m_table); // m_table is now the new, empty table"],
+      ["", "    for (const std::list<" + T + ">& chain : old)"],
+      ["", "        for (" + (ktype === "ints" ? "int" : "const std::string&") + " k : chain)"],
+      ["h_move", "            m_table[index(k)].push_front(k); // index() uses the new size"],
+      ["", "}"]);
+  }
+  return L;
+}
+
+function renderCode(active) {
+  const pre = document.getElementById("code");
+  pre.innerHTML = "";
+  let first = null;
+  codeLines(S.ktype, S.resize).forEach(([tag, t], i) => {
+    const d = document.createElement("div");
+    const on = active && tag === active;
+    d.className = "ln" + (on ? " hl" : "");
+    if (on && !first) first = d;
+    const no = document.createElement("span");
+    no.className = "no";
+    no.textContent = i + 1;
+    d.appendChild(no);
+    const j = t.indexOf("//");
+    const code = document.createElement("span");
+    code.textContent = j >= 0 ? t.slice(0, j) : t;
+    d.appendChild(code);
+    if (j >= 0) {
+      const c = document.createElement("span");
+      c.className = "c";
+      c.textContent = t.slice(j);
+      d.appendChild(c);
+    }
+    pre.appendChild(d);
+  });
+  if (first) { // keep the active line visible without scrolling the page
+    const top = first.offsetTop - pre.offsetTop;
+    if (top < pre.scrollTop + 10 || top > pre.scrollTop + pre.clientHeight - 30)
+      pre.scrollTop = Math.max(0, top - pre.clientHeight / 3);
+  }
+  document.getElementById("codesub").textContent =
+    S.ktype === "ints" ? "the lecture 17 HashSet, with int keys" : "the lecture 17 HashSet" + (S.resize ? ", resizing as in lecture 18" : "");
+}
+
+// ================================================================== state
+const S = {
+  ktype: "words",
+  m0: 7,
+  resize: false,
+  table: newTable(7),
+  ops: [], // the history, for Undo: { op, key } or { op: "bulk", keys }
+  trace: null, // { steps, kind, key, compares, result }
+  idx: 0,
+  last: null, // { kind, key, compares, result }
+};
+let playing = null;
+
+const M_CHOICES = [1, 2, 4, 5, 7, 8, 10, 11, 13, 16, 31, 64, 101, 1009];
+
+function svgEl(name, attrs, parent) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, cls, extra) {
+  const e = svgEl("text", Object.assign({ x, y, class: cls }, extra || {}), parent);
+  e.textContent = s;
+  return e;
+}
+const short = s => (s.length > 11 ? s.slice(0, 10) + "~" : s);
+
+// ================================================================== drawing
+function drawTable(t, step) {
+  const svg = document.getElementById("tsvg");
+  svg.innerHTML = "";
+  const curB = step && step.bucket !== undefined ? step.bucket : -1;
+  if (t.m <= 24) drawChains(svg, t, step, curB);
+  else drawCompact(svg, t, curB);
+  document.getElementById("tsub").textContent =
+    "m = " + t.m + ", n = " + t.n + ", alpha = " + fmtA(t.n / t.m) + (step && step.newM ? "  (the new table)" : "");
+  const lg = document.getElementById("legend");
+  lg.innerHTML = t.m <= 24
+    ? '<span><i class="box" style="border-color: var(--cur); background: var(--cell)"></i>bucket hash(key) % m</span>' +
+      '<span><i class="box" style="border-color: var(--path); background: var(--cmp)"></i>being compared</span>' +
+      '<span><i class="box" style="border-color: var(--new); background: var(--found)"></i>found or just added</span>' +
+      '<span><i class="box" style="border-color: var(--red); background: var(--gone); border-style: dashed"></i>being removed</span>'
+    : '<span>m &gt; 24: each column is a bucket, each dot a key; a number above a column counts a chain too long to draw</span>' +
+      '<span><i class="box" style="border-color: var(--cur)"></i>bucket hash(key) % m</span>';
+}
+
+function drawChains(svg, t, step, curB) {
+  const rowH = 38, bw = 46, nw = 104, gap = 26, x0 = 40, y0 = 8, maxShow = 5;
+  let longest = 0;
+  t.chains.forEach(c => { longest = Math.max(longest, Math.min(c.length, maxShow)); });
+  const W = Math.max(560, x0 + bw + gap + longest * (nw + gap) + 70);
+  const H = y0 * 2 + t.m * rowH;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const defs = svgEl("defs", {}, svg);
+  const mk = svgEl("marker", { id: "ah", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+  svgEl("path", { d: "M0,0 L10,5 L0,10 z", fill: "var(--edge)" }, mk);
+  t.chains.forEach((chain, b) => {
+    const y = y0 + b * rowH;
+    txt(svg, x0 - 10, y + rowH / 2 + 4, String(b), "idx", { "text-anchor": "end" });
+    svgEl("rect", { x: x0, y: y + 1, width: bw, height: rowH - 2, class: "bk" + (b === curB ? " cur" : "") }, svg);
+    if (!chain.length) {
+      txt(svg, x0 + bw / 2, y + rowH / 2 + 5, "/", "more", { "text-anchor": "middle" });
+      return;
+    }
+    let px = x0 + bw / 2;
+    const cy = y + rowH / 2;
+    chain.slice(0, maxShow).forEach((k, j) => {
+      const nx = x0 + bw + gap + j * (nw + gap);
+      svgEl("line", { x1: px, y1: cy, x2: nx - 1, y2: cy, class: "ar", "marker-end": "url(#ah)" }, svg);
+      let cls = "nd";
+      if (step && b === curB && step.node === j && step.nodeCls) cls += " " + step.nodeCls;
+      svgEl("rect", { x: nx, y: y + 6, width: nw, height: rowH - 12, rx: 4, class: cls }, svg);
+      const label = txt(svg, nx + nw / 2, cy + 5, short(k), "nk", { "text-anchor": "middle" });
+      if (k.length > 11) svgEl("title", {}, label).textContent = k;
+      px = nx + nw;
+    });
+    if (chain.length > maxShow) {
+      const nx = x0 + bw + gap + maxShow * (nw + gap);
+      txt(svg, nx - gap + 6, cy + 5, "+" + (chain.length - maxShow) + " more", "more");
+    }
+  });
+}
+
+function drawCompact(svg, t, curB) {
+  const longest = t.chains.reduce((a, c) => Math.max(a, c.length), 0);
+  const perRow = Math.min(t.m, 64), cw = 13, dot = 4.2, cap = Math.max(3, Math.min(10, longest));
+  const rows = Math.ceil(t.m / perRow);
+  const colH = cap * 9 + 26;
+  const W = 30 + perRow * cw + 10, H = rows * colH + 6;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  for (let b = 0; b < t.m; b++) {
+    const r = Math.floor(b / perRow), c = b % perRow;
+    const x = 30 + c * cw + cw / 2, base = r * colH + colH - 16;
+    const len = t.chains[b].length;
+    for (let j = 0; j < Math.min(len, cap); j++)
+      svgEl("circle", { cx: x, cy: base - 6 - j * 9, r: dot, class: "dot" + (b === curB ? " cur" : "") }, svg);
+    if (len > cap) txt(svg, x, base - 6 - cap * 9 + 2, String(len), "lblv", { "text-anchor": "middle" });
+    if (b === curB) svgEl("rect", { x: x - cw / 2 + 0.5, y: r * colH + 2, width: cw - 1, height: colH - 14, class: "col-cur" }, svg);
+    if (c === 0) txt(svg, 26, base + 12, String(b), "lbl", { "text-anchor": "end" });
+  }
+  for (let r = 0; r < rows; r++)
+    svgEl("line", { x1: 30, y1: r * colH + colH - 14, x2: 30 + perRow * cw, y2: r * colH + colH - 14, class: "axis" }, svg);
+}
+
+function drawHist(t) {
+  const svg = document.getElementById("hsvg");
+  svg.innerHTML = "";
+  const a = t.n / t.m;
+  const counts = new Map();
+  let longest = 0;
+  for (const c of t.chains) { counts.set(c.length, (counts.get(c.length) || 0) + 1); longest = Math.max(longest, c.length); }
+  const K = Math.min(Math.max(6, longest), 24);
+  const W = 640, H = 190, x0 = 44, y0 = 12, ph = 130;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const slot = (W - x0 - 10) / (K + 1);
+  svgEl("line", { x1: x0, y1: y0 + ph, x2: W - 10, y2: y0 + ph, class: "axis" }, svg);
+  [0, 0.5, 1].forEach(f => {
+    txt(svg, x0 - 6, y0 + ph - f * ph + 4, f === 0 ? "0" : f === 1 ? "1" : "0.5", "lbl", { "text-anchor": "end" });
+    if (f) svgEl("line", { x1: x0, y1: y0 + ph - f * ph, x2: W - 10, y2: y0 + ph - f * ph, class: "axis", opacity: 0.25 }, svg);
+  });
+  for (let k = 0; k <= K; k++) {
+    const meas = k === K && longest > K ? [...counts].filter(([c]) => c >= K).reduce((s, [, v]) => s + v, 0) / t.m : (counts.get(k) || 0) / t.m;
+    const pois = poisson(a, k);
+    const x = x0 + k * slot;
+    const bw = slot * 0.36;
+    svgEl("rect", { x: x + slot * 0.12, y: y0 + ph - meas * ph, width: bw, height: meas * ph, class: "bar" }, svg);
+    svgEl("rect", { x: x + slot * 0.12 + bw, y: y0 + ph - pois * ph, width: bw, height: pois * ph, class: "bar2" }, svg);
+    if (meas > 0 && slot > 22) txt(svg, x + slot * 0.12 + bw / 2, y0 + ph - meas * ph - 4, (meas < 0.005 ? "<1%" : Math.round(meas * 100) + "%"), "lblv", { "text-anchor": "middle" });
+    txt(svg, x + slot / 2, y0 + ph + 16, k === K && longest > K ? K + "+" : String(k), "lbl", { "text-anchor": "middle" });
+  }
+  txt(svg, x0 + (W - x0) / 2, H - 6, "chain length (longest: " + longest + ")", "lbl", { "text-anchor": "middle" });
+}
+
+function renderStats(t, showLast) {
+  const a = t.n / t.m;
+  let longest = 0, empty = 0;
+  for (const c of t.chains) { longest = Math.max(longest, c.length); if (!c.length) empty++; }
+  const hit = avgHit(t);
+  const items = [
+    ["n keys", t.n],
+    ["m buckets", t.m],
+    ["alpha = n / m", fmtA(a)],
+    ["longest chain", longest, t.n >= 8 && longest > 3 * Math.max(1, a) + 3],
+    ["empty buckets", Math.round(100 * empty / t.m) + "%"],
+    ["empty, Poisson e^-alpha", Math.round(100 * Math.exp(-a)) + "%"],
+    ["compares per hit", t.n ? hit.toFixed(2) : "-", t.n >= 8 && hit > 2 * (1 + a / 2)],
+    ["predicted, 1 + alpha/2", t.n ? (1 + a / 2).toFixed(2) : "-"],
+  ];
+  if (S.last && showLast) items.push(["last: " + S.last.kind, plural(S.last.compares, "compare") + ", " + S.last.result]);
+  document.getElementById("stats").innerHTML = items.map(([k, v, bad]) =>
+    '<div class="' + (bad ? "bad" : "") + (/^last/.test(k) ? " wide" : "") + '"><span class="v">' + esc(v) + '</span><span class="k">' + esc(k) + "</span></div>").join("");
+}
+
+function render() {
+  const step = S.trace ? S.trace.steps[S.idx] : null;
+  const t = step ? step.t : S.table;
+  renderCode(step ? step.line : null);
+  drawTable(t, step);
+  drawHist(t);
+  renderStats(t, !S.trace || S.idx === S.trace.steps.length - 1);
+  const n = S.trace ? S.trace.steps.length : 0;
+  document.getElementById("stepno").textContent = S.trace
+    ? S.trace.kind + "(" + short(S.trace.key) + "): step " + (S.idx + 1) + " of " + n : "";
+  const chip = document.getElementById("chip");
+  chip.innerHTML = step && step.chip ? '<span class="chip ' + step.chip[0] + '">' + step.chip[1] + "</span>" : "";
+  document.getElementById("msg").innerHTML = step ? step.msg
+    : S.table.n ? "<p>Type a key and click <b>Insert</b>, <b>Search</b>, or <b>Remove</b>.</p>"
+    : "<p>The table is empty. Type a key and click <b>Insert</b>, or click a <b>Try</b> button.</p>";
+  ["first", "prev"].forEach(id => { document.getElementById(id).disabled = !S.trace || S.idx === 0; });
+  ["next", "last", "play"].forEach(id => { document.getElementById(id).disabled = !S.trace || S.idx >= n - 1; });
+  if (playing) document.getElementById("play").disabled = false;
+}
+
+// ================================================================== actions
+function err(s) { document.getElementById("err").textContent = s || ""; }
+function stopPlay() {
+  if (playing) clearInterval(playing);
+  playing = null;
+  document.getElementById("play").textContent = "Play";
+}
+
+function checkKey(k) {
+  if (S.ktype === "ints") {
+    if (!/^\d{1,15}$/.test(k)) return "With integer keys, type whole numbers from 0 to 999999999999999.";
+  } else if (!k.length || k.length > 40 || /\s/.test(k)) return "Type a word of 1 to 40 characters, without spaces.";
+  return null;
+}
+function parseSeq(s) {
+  const ks = s.split(/[\s,]+/).filter(x => x.length);
+  if (!ks.length) return { error: "Type some keys in the sequence box." };
+  for (const k of ks) { const e = checkKey(k); if (e) return { error: e + " (\"" + k + "\")" }; }
+  return { keys: S.ktype === "ints" ? ks.map(k => String(Number(k))) : ks };
+}
+
+function startOp(kind, key) {
+  stopPlay();
+  err("");
+  const e = checkKey(key);
+  if (e) { err(e); return; }
+  if (S.ktype === "ints") key = String(Number(key));
+  const tr = kind === "insert" ? traceInsert(S.table, key, S.ktype, S.resize)
+    : kind === "search" ? traceSearchOp(S.table, key, S.ktype) : traceRemove(S.table, key, S.ktype);
+  S.trace = { steps: tr.steps, kind, key };
+  S.idx = 0;
+  S.table = tr.t;
+  S.last = { kind, key, compares: tr.compares, result: tr.result };
+  if (kind !== "search") S.ops.push({ op: kind, key });
+  render();
+}
+
+function applyOps(ops) { // rebuild from the history, without steps
+  let t = newTable(S.m0);
+  for (const o of ops) {
+    if (o.op === "insert") t = insertPlain(t, o.key, S.ktype, S.resize);
+    else if (o.op === "remove") t = removePlain(t, o.key, S.ktype);
+    else if (o.op === "bulk") for (const k of o.keys) t = insertPlain(t, k, S.ktype, S.resize);
+  }
+  return t;
+}
+function bulkInsert(keys) {
+  stopPlay();
+  S.trace = null;
+  S.ops.push({ op: "bulk", keys });
+  for (const k of keys) S.table = insertPlain(S.table, k, S.ktype, S.resize);
+  S.last = null;
+  render();
+}
+function reset(keepOps) {
+  stopPlay();
+  S.trace = null;
+  S.last = null;
+  if (!keepOps) S.ops = [];
+  S.table = applyOps(S.ops);
+  render();
+}
+
+function randomKeys(n) {
+  const out = new Set();
+  const have = new Set(S.table.chains.flat());
+  let guard = 0;
+  while (out.size < n && guard++ < n * 50) {
+    let k;
+    if (S.ktype === "ints") k = String(Math.floor(Math.random() * 1e6));
+    else {
+      const len = 3 + Math.floor(Math.random() * 6);
+      k = "";
+      for (let i = 0; i < len; i++) k += String.fromCharCode(97 + Math.floor(Math.random() * 26));
+    }
+    if (!have.has(k)) out.add(k);
+  }
+  return [...out];
+}
+
+// ------------------------------------------------------------------ wiring
+const $ = id => document.getElementById(id);
+const msel = $("msel");
+M_CHOICES.forEach(m => { const o = document.createElement("option"); o.value = m; o.textContent = m; msel.appendChild(o); });
+msel.value = S.m0;
+
+$("insert").onclick = () => { startOp("insert", $("key").value.trim()); $("key").select(); };
+$("search").onclick = () => { startOp("search", $("key").value.trim()); $("key").select(); };
+$("remove").onclick = () => { startOp("remove", $("key").value.trim()); $("key").select(); };
+$("key").addEventListener("keydown", e => { if (e.key === "Enter") $("insert").click(); });
+$("insertAll").onclick = () => {
+  const r = parseSeq($("seq").value);
+  if (r.error) { err(r.error); return; }
+  err("");
+  bulkInsert(r.keys);
+};
+$("seq").addEventListener("keydown", e => { if (e.key === "Enter") $("insertAll").click(); });
+$("bulk").onclick = () => {
+  const n = Math.max(1, Math.min(5000, Math.floor(+$("bulkn").value || 0)));
+  if (!S.resize && S.table.n + n > 50 * S.table.m) { err("That would make alpha larger than 50. Pick a larger m, or turn on Resize."); return; }
+  err("");
+  bulkInsert(randomKeys(n));
+};
+$("undo").onclick = () => { S.ops.pop(); reset(true); };
+$("clear").onclick = () => { err(""); reset(false); };
+$("ktype").onchange = () => { S.ktype = $("ktype").value; $("key").placeholder = S.ktype === "ints" ? "e.g. 42" : "e.g. data"; reset(false); };
+msel.onchange = () => { S.m0 = +msel.value; reset(false); };
+$("resize").onchange = () => { S.resize = $("resize").checked; reset(false); };
+
+function go(i) {
+  if (!S.trace) return;
+  S.idx = Math.max(0, Math.min(S.trace.steps.length - 1, i));
+  render();
+}
+$("next").onclick = () => { stopPlay(); go(S.idx + 1); };
+$("prev").onclick = () => { stopPlay(); go(S.idx - 1); };
+$("first").onclick = () => { stopPlay(); go(0); };
+$("last").onclick = () => { stopPlay(); if (S.trace) go(S.trace.steps.length - 1); };
+$("play").onclick = () => {
+  if (playing) { stopPlay(); render(); return; }
+  if (!S.trace) return;
+  $("play").textContent = "Pause";
+  playing = setInterval(() => {
+    if (S.idx >= S.trace.steps.length - 1) { stopPlay(); render(); return; }
+    go(S.idx + 1);
+  }, +$("speed").value);
+};
+$("speed").oninput = () => { if (playing) { stopPlay(); $("play").click(); } };
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && (e.target.type === "text" || e.target.type === "number")) return;
+  if (e.target.tagName === "SELECT") return;
+  if (e.key === " " && e.target.tagName === "BUTTON") return;
+  if (e.key === "ArrowRight") { e.preventDefault(); $("next").click(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); $("prev").click(); }
+  else if (e.key === " ") { e.preventDefault(); $("play").click(); }
+  else if (e.key === "Home") { e.preventDefault(); $("first").click(); }
+  else if (e.key === "End") { e.preventDefault(); $("last").click(); }
+});
+
+// ------------------------------------------------------------------ presets
+// each preset sets the options, inserts its keys without steps, then traces one operation
+const PRESETS = [
+  { label: "lecture 17: csc 212 data structures", ktype: "words", m: 11, resize: false,
+    keys: ["csc", "212", "data"], op: ["insert", "structures"] },
+  { label: "anagrams, sum of the characters", ktype: "sum", m: 13, resize: false,
+    keys: ["stop", "pots", "tops", "opts", "post"], op: ["search", "spot"] },
+  { label: "same anagrams, 31x + y", ktype: "words", m: 13, resize: false,
+    keys: ["stop", "pots", "tops", "opts", "post"], op: ["search", "spot"] },
+  { label: "power-of-two m, keys 0, 8, 16, ...", ktype: "ints", m: 8, resize: false,
+    keys: [0, 8, 16, 24, 32, 40].map(String), op: ["search", "48"] },
+  { label: "resize: watch every key move", ktype: "words", m: 4, resize: true,
+    keys: ["ant", "bee", "cat", "dog"], op: ["insert", "eel"] },
+  { label: "flooding: integers i * m", ktype: "ints", m: 11, resize: false,
+    keys: Array.from({ length: 12 }, (_, i) => String(i * 11)), op: ["insert", "132"] },
+  { label: "flooding: Aa / BB strings, even with resizing", ktype: "words", m: 4, resize: true,
+    keys: aaBB(4).slice(0, 15), op: ["insert", "BBBBBBBB"] },
+];
+const pre = $("presets");
+PRESETS.forEach(p => {
+  const b = document.createElement("button");
+  b.textContent = p.label;
+  b.onclick = () => {
+    err("");
+    S.ktype = p.ktype; $("ktype").value = p.ktype;
+    S.m0 = p.m; msel.value = p.m;
+    S.resize = p.resize; $("resize").checked = p.resize;
+    $("key").placeholder = S.ktype === "ints" ? "e.g. 42" : "e.g. data";
+    S.ops = [];
+    reset(false);
+    if (p.keys.length) { S.ops.push({ op: "bulk", keys: p.keys }); S.table = applyOps(S.ops); }
+    $("seq").value = p.keys.join(" ");
+    $("key").value = p.op[1];
+    startOp(p.op[0], p.op[1]);
+  };
+  pre.appendChild(b);
+});
+
+render();
+</script>
+</body>
+</html>
