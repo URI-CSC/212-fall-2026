@@ -121,42 +121,18 @@ A hash function turns a key into a `size_t`, its **hash value**. It must be
 **deterministic**: the same key always gives the same value. A good one also
 **spreads** different keys evenly over the values.
 
-Use `size_t` and never `int`. `size_t` is unsigned: when it overflows, it
-wraps around (modulo $2^{64}$ on our 64-bit machines), and that is well
+Use `size_t` instead of `int`. `size_t` is unsigned: when it overflows, it
+wraps around, and that is well
 defined. An `int` that overflows is undefined behavior, and `%` of a
 negative `int` can be negative.
 
 You write three hash functions for strings.
 
-**`string_hash`: the $31x + y$ rule.** Read the string as a number in base
-31. Start with $h = 0$. For each character $c$, from left to right:
+- **`sum_hash`: a bad hash.** Add up the characters. It uses every character, but not their order: `"listen"` and `"silent"` get the same value. You write it to see, in Task 7, what a bad hash does to a table.
 
-$$h = 31 \cdot h + c$$
+- **`string_hash`: the $31x + y$ rule.** Read the string as a number in base 31. The idea is to calculate the value of a polynomial: $$h=\sum_{i=0}^{n-1} c_i \cdot 31^i$$ For example, `"csc"` (`c` is 99, `s` is 115) is $99 \cdot 31^2 + 115 \cdot 31^1 + 99 \cdot 31^0$. This polynomial can be evaluated efficiently with Horner's rule, which rewrites it as $h = ((99 \cdot 31 + 115) \cdot 31 + 99)$. The algorithm starts with $h = 0$, and for each character $c$ of the string, **from left to right**, it multiplies $h$ by 31 and adds $c$. The final value is the hash. For `"csc"`: $$h = (99 \cdot 31 + 115) \cdot 31 + 99 = 98{,}803$$ Every character changes the value, and so does its **position**: `"ab"` and `"ba"` get different values. Cast each character to `unsigned char` before you use it, so that a `char` with a negative value does not sneak in.
 
-For `"csc"` (`c` is 99, `s` is 115):
-
-$$h = (99 \cdot 31 + 115) \cdot 31 + 99 = 99 \cdot 31^2 + 115 \cdot 31 + 99 = 98{,}803$$
-
-Every character changes the value, and so does its **position**: `"ab"` and
-`"ba"` get different values. Cast each character to `unsigned char` before
-you use it, so that a `char` with a negative value does not sneak in.
-
-**`sum_hash`: a bad hash.** Add up the characters. It uses every character,
-but not their order: `"listen"` and `"silent"` get the same value. You write
-it to see, in Task 7, what a bad hash does to a table.
-
-**`hex_hash`: a number written in hex.** Some keys are numbers. In Task 7,
-the keys are memory addresses written in hexadecimal (base 16), such as
-`"0x7f30a0"`. After the `"0x"`, each character is a digit: `0` to `9` are 0
-to 9, and `a` to `f` are 10 to 15. To turn the string into its number, use
-the same rule with 16 in place of 31, and the digit's value in place of the
-character:
-
-$$h = 16 \cdot h + \text{digit}$$
-
-So `hex_hash("0xff")` is $15 \cdot 16 + 15 = 255$, the number itself. Many
-libraries hash a number exactly like this, to itself: GCC's `std::hash`
-does it for every integer type.
+- **`hex_hash`: a number written in hex.** Some keys are numbers. In Task 7, the keys are memory addresses written in hexadecimal (base 16), such as `"0x7f30a0"`. After the `"0x"`, each character is a digit: `0` to `9` are 0 to 9, and `a` to `f` are 10 to 15. To turn the string into its number, use the same rule with 16 in place of 31, and the digit's value in place of the character: $$h = 16 \cdot h + \text{digit}$$ So `hex_hash("0xff")` is $15 \cdot 16 + 15 = 255$, the number itself.
 
 ### Declare
 
@@ -172,8 +148,8 @@ Create `hashset.h`:
 #include <vector>
 
 // Task 2: three hash functions.
-size_t string_hash(const std::string& key);
 size_t sum_hash(const std::string& key);
+size_t string_hash(const std::string& key);
 size_t hex_hash(const std::string& key);
 
 #endif
